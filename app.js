@@ -35,7 +35,7 @@
    ========================================================= */
 const EMAIL_CONFIG = {
   provider: 'auto', // 'auto' | 'emailjs' | 'webhook' — auto: doldurulmuş olanı kullanır
-  siteUrl: '', // '' → window.location.origin + window.location.pathname
+  siteUrl: 'https://yarinanot.onrender.com/', // '' → window.location.origin + window.location.pathname
   emailjs: {
     publicKey: 'Y6im3QqeYxBfvgkkp',
     serviceId: 'service_87g2adg',
