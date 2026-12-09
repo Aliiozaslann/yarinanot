@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YarınaNot — Bugünden Yarının Kendine Mühürlü Bir Emanet</title>
+  <meta name="description" content="YarınaNot: mektuplarınızı, fotoğraflarınızı ve ses kayıtlarınızı tarayıcınızda AES-GCM 256 ile mühürleyin; zamanı geldiğinde yalnızca kurtarma anahtarınızla açın.">
+  <meta name="application-name" content="YarınaNot">
+  <meta name="theme-color" content="#0b0f19">
+  <!-- "Zarfı Aç" bağlantısındaki anahtar, Referer başlığıyla üçüncü taraflara sızmasın -->
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%238b1e24'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23d4af37' stroke-width='2.5'/%3E%3Cpath d='M42 16c-9 2-16 10-19 22l-2 8 3-3c6-1 11-5 14-11-3 1-5 1-7 0 4-1 7-3 9-7-2 0-4 0-5-1 3-2 6-5 7-8z' fill='%23d4af37'/%3E%3Cpath d='M21 46l9-15' stroke='%238b1e24' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="stardust" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- ============ ÜST NAVİGASYON ============ -->
+  <header class="topbar">
+    <a class="brand" href="#" data-goto="compose" aria-label="YarınaNot ana sayfa">
+      <svg class="brand-mark" viewBox="0 0 56 56" aria-hidden="true">
+        <defs>
+          <linearGradient id="bmGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fbeab0"/>
+            <stop offset=".55" stop-color="#d4af37"/>
+            <stop offset="1" stop-color="#8a6d1c"/>
+          </linearGradient>
+          <radialGradient id="bmWax" cx=".35" cy=".3" r=".8">
+            <stop offset="0" stop-color="#d4565e"/>
+            <stop offset=".6" stop-color="#8b1e24"/>
+            <stop offset="1" stop-color="#4e0c10"/>
+          </radialGradient>
+        </defs>
+        <!-- Balmumu mühür -->
+        <path class="bm-wax" d="M24 9c3-1 6 1 9 0s6 2 7 5 4 5 3 8 1 6-1 9-1 6-4 8-5 3-8 3-6 2-9 1-6-1-8-3-4-4-4-7-3-5-2-8-1-6 1-8 4-4 6-5 4-2 6-3z"/>
+        <circle class="bm-ring" cx="26" cy="27" r="11.5"/>
+        <text class="bm-mono" x="26" y="31.5" text-anchor="middle">YN</text>
+        <!-- Altın tüy kalem -->
+        <path class="bm-quill" fill="url(#bmGold)" d="M53 3c-9 1-17 6-22 14-3 5-5 10-6 15l-1 5 2.4-2.6c5.6-.9 10-4.4 12.6-9.4-2.4.8-4.6.9-6.6.4 3.8-1.2 7-3.6 8.8-7.2-1.9.3-3.6.2-5-.4 3.4-1.9 6-4.3 8-7.6z"/>
+        <path class="bm-quill-shaft" d="M24.5 37.5L44 9"/>
+      </svg>
+      <span class="brand-text">
+        <strong>Yarına<em>Not</em></strong>
+        <small>Bugünden yarının kendine mühürlü bir emanet</small>
+      </span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="Ana bölümler">
+      <button class="tab is-active" role="tab" aria-selected="true" data-view="compose">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+        <span>Yeni Kapsül</span>
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-view="vault">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span>Kapsüllerim</span>
+        <span class="badge" id="vaultCount">0</span>
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-view="unlock">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>
+        <span>Kapsül Aç</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ YENİ KAPSÜL ============ -->
+    <section id="view-compose" class="view is-active" aria-labelledby="composeHeading">
+      <div class="hero">
+        <p class="eyebrow">Sıfır Bilgi · Tarayıcı İçi Şifreleme · AES-GCM 256</p>
+        <h1 id="composeHeading">Geleceğe <em>mühürlü</em> bir mektup bırakın.</h1>
+        <p class="lede">Yazdıklarınız, fotoğraflarınız ve sesiniz yalnızca bu cihazda şifrelenir. Zamanı geldiğinde mührü kırabilecek tek şey, size teslim edilen kurtarma anahtarıdır.</p>
+      </div>
+
+      <div class="compose-grid">
+        <div class="desk">
+          <div class="paper-stack">
+            <article class="paper" id="paper">
+              <div class="paper-head">
+                <input id="capsuleTitle" class="paper-title" type="text" maxlength="80" placeholder="Kapsülünüze bir isim verin…" aria-label="Kapsül başlığı" autocomplete="off">
+                <time id="paperDate" class="paper-date"></time>
+              </div>
+              <textarea id="letter" class="paper-body" spellcheck="true" aria-label="Mektubunuz" placeholder="Sevgili gelecekteki ben,&#10;&#10;Bu satırları okuduğunda neler değişmiş olacak, merak ediyorum…"></textarea>
+              <div class="paper-foot">
+                <span id="charCount">0 karakter · 0 kelime</span>
+                <span class="paper-sign">— YarınaNot mektup kâğıdı</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="attachments">
+            <svg class="paperclip" viewBox="0 0 40 120" aria-hidden="true">
+              <path d="M28 18v70a10 10 0 0 1-20 0V22a14 14 0 0 1 28 0v62a6 6 0 0 1-12 0V30"/>
+            </svg>
+            <div class="attach-sheet" id="attachSheet">
+              <div class="attach-grid">
+                <div class="attach-col">
+                  <h3 class="attach-title">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>
+                    Fotoğraflar
+                  </h3>
+                  <p class="attach-hint">Polaroid olarak iliştirilir · en fazla 6 adet</p>
+                  <div class="polaroids" id="polaroids"></div>
+                  <input type="file" id="photoInput" accept="image/*" multiple hidden>
+                </div>
+                <div class="attach-col">
+                  <h3 class="attach-title">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                    Ses Kaydı
+                  </h3>
+                  <p class="attach-hint">Geleceğe sesinizle seslenin · en fazla 5 dakika</p>
+                  <div class="recorder-box">
+                    <canvas id="visualizer" aria-hidden="true"></canvas>
+                    <div class="rec-controls">
+                      <button type="button" class="rec-btn" id="recBtn">
+                        <span class="rec-dot" aria-hidden="true"></span>
+                        <span id="recLabel">Kaydı Başlat</span>
+                      </button>
+                      <span class="rec-time" id="recTime">00:00</span>
+                    </div>
+                  </div>
+                  <div id="tapeSlot"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel glass lock-panel" id="lockPanel" aria-labelledby="lockHeading">
+          <h2 id="lockHeading">Zaman Kilidi</h2>
+          <p class="muted">Kapsül hangi andan sonra açılabilsin?</p>
+
+          <div class="quick" id="quickPicks">
+            <button type="button" class="chip" data-quick="1m">1 Ay Sonra</button>
+            <button type="button" class="chip" data-quick="1y">1 Yıl Sonra</button>
+            <button type="button" class="chip" data-quick="5y">5 Yıl Sonra</button>
+            <button type="button" class="chip chip-demo" data-quick="demo">10 Saniye Demo</button>
+          </div>
+
+          <label class="field">
+            <span>Özel tarih ve saat</span>
+            <input type="datetime-local" id="unlockInput">
+          </label>
+
+          <div class="countdown-wrap">
+            <div id="composeCountdown"></div>
+            <p class="target-text" id="targetText" aria-live="polite">Henüz bir açılış anı seçilmedi.</p>
+          </div>
+
+          <div class="mail-opt" id="mailOpt">
+            <label class="mail-toggle">
+              <input type="checkbox" id="mailEnable" aria-controls="mailFields" aria-expanded="false">
+              <span class="switch" aria-hidden="true"></span>
+              <span class="mail-toggle-text">
+                <strong>İsteğe bağlı:</strong> Kapsül özetini ve erişim şifresini e-posta ile gönder
+              </span>
+              <svg class="ico mail-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </label>
+            <div class="mail-collapse" id="mailFields" aria-hidden="true">
+              <div class="mail-collapse-inner">
+                <label class="field">
+                  <span>Alıcı E-Posta Adresi <em class="req" aria-hidden="true">*</em></span>
+                  <input type="email" id="mailTo" inputmode="email" autocomplete="email" maxlength="254" placeholder="ornek@eposta.com" disabled>
+                </label>
+                <label class="field">
+                  <span>Kendine / Alıcıya Kısa Hatırlatma Başlığı <em class="opt">(isteğe bağlı)</em></span>
+                  <input type="text" id="mailNote" maxlength="80" placeholder="Örn. Mezuniyet günü için açmayı unutma" disabled>
+                </label>
+                <label class="field" id="siteUrlField" hidden>
+                  <span>Sitenin Canlı Adresi <em class="opt">(“Zarfı Aç” bağlantısı için)</em></span>
+                  <input type="url" id="siteUrlInput" inputmode="url" maxlength="300" placeholder="https://alanadiniz.com/" autocomplete="url" spellcheck="false" disabled>
+                  <small class="field-hint">Site şu an yerel bir ortamda (file:// · localhost · 127.0.0.1) çalışıyor; bu adres alıcının cihazında açılmaz. Canlı domaininizi yazın, bu tarayıcıda hatırlanır.</small>
+                </label>
+                <p class="mail-hint">Gönderim, tören bittiğinde sonuç kartından yapılır. E-postaya ekrandaki <em>aynı</em> kurtarma anahtarı, açılış tarihi ve kapsül özeti eklenir.</p>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-seal" id="sealBtn">
+            <span class="seal-ico" aria-hidden="true">YN</span>
+            <span>Kapsülü Mühürle</span>
+          </button>
+
+          <ul class="security-notes">
+            <li>Kurtarma anahtarı yalnızca bu cihazda, 160 bit entropiyle üretilir.</li>
+            <li>İçerik AES-GCM 256 ile şifrelenir; anahtar PBKDF2 (SHA-256, 310.000 tur) ile türetilir.</li>
+            <li>İsteğe bağlı e-posta gönderimi dışında hiçbir veri sunucuya gönderilmez — sıfır bilgi ilkesi.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ KAPSÜLLERİM ============ -->
+    <section id="view-vault" class="view" aria-labelledby="vaultHeading">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Kapsül Kasası</p>
+          <h1 id="vaultHeading">Kapsüllerim</h1>
+          <p class="muted" id="vaultSummary">Henüz mühürlenmiş bir kapsül yok.</p>
+        </div>
+        <button type="button" class="btn" data-goto="compose">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Yeni Kapsül
+        </button>
+      </div>
+      <div class="vault-grid" id="vaultList"></div>
+      <div class="empty" id="vaultEmpty" hidden>
+        <div class="empty-env" aria-hidden="true"><span class="empty-seal">YN</span></div>
+        <h2>Kasanız şimdilik boş</h2>
+        <p class="muted">Mühürlediğiniz her kapsül, canlı geri sayımıyla burada bekler.</p>
+        <button type="button" class="btn btn-primary" data-goto="compose">İlk kapsülünüzü oluşturun</button>
+      </div>
+    </section>
+
+    <!-- ============ KAPSÜL AÇ ============ -->
+    <section id="view-unlock" class="view" aria-labelledby="unlockHeading">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Mührü Kır</p>
+          <h1 id="unlockHeading">Kapsül Aç</h1>
+          <p class="muted">.capsule dosyanızı bırakın, kurtarma anahtarınızı girin ve zamanı geldiyse mührü kırın.</p>
+        </div>
+      </div>
+
+      <div class="unlock-grid">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label=".capsule dosyası seçin ya da buraya sürükleyin">
+          <svg class="dz-icon" viewBox="0 0 120 90" aria-hidden="true">
+            <rect x="6" y="14" width="108" height="70" rx="6" class="dz-env"/>
+            <path d="M6 18l54 38 54-38" class="dz-flap"/>
+            <circle cx="60" cy="54" r="13" class="dz-seal"/>
+            <text x="60" y="59" text-anchor="middle" class="dz-seal-text">YN</text>
+          </svg>
+          <h3 id="dzTitle">.capsule dosyasını buraya sürükleyin</h3>
+          <p id="dzSub" class="muted">ya da tıklayarak bilgisayarınızdan seçin</p>
+          <input type="file" id="capsuleInput" accept=".capsule,application/json" hidden>
+        </div>
+
+        <div class="unlock-side">
+          <div class="panel glass capsule-info" id="capsuleInfo" hidden>
+            <div class="info-head">
+              <h3 id="infoTitle">—</h3>
+              <button type="button" class="icon-btn" id="clearCapsule" aria-label="Yüklenen kapsülü kaldır">×</button>
+            </div>
+            <dl class="info-list">
+              <div><dt>Mühürlendi</dt><dd id="infoCreated">—</dd></div>
+              <div><dt>Açılış zamanı</dt><dd id="infoUnlock">—</dd></div>
+              <div><dt>Dosya</dt><dd id="infoFile">—</dd></div>
+            </dl>
+            <div class="info-status" id="infoStatus"></div>
+            <div id="infoCountdown"></div>
+          </div>
+
+          <div class="panel glass key-panel">
+            <label class="field" for="keyInput">
+              <span>Kurtarma Anahtarı</span>
+              <input type="text" id="keyInput" class="key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="39">
+            </label>
+            <button type="button" class="btn btn-primary btn-unlock" id="unlockBtn" disabled>
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg>
+              <span id="unlockLabel">Mührü Kır ve Aç</span>
+            </button>
+            <p class="time-note">Zaman kilidi cihaz saatine göre denetlenir. Açılış tarihi şifreli veriye mühürlendiği için dosya üzerinde oynanırsa kapsül hiçbir anahtarla açılmaz.</p>
+          </div>
+
+          <div class="lock-warning" id="lockWarning" hidden role="alert">
+            <div class="lw-seal" aria-hidden="true">
+              <div class="wax-disc"><span class="monogram"><b class="m-y">Y</b><b class="m-n">N</b></span></div>
+              <span class="lw-lock">
+                <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              </span>
+            </div>
+            <p class="lw-eyebrow">Mühürlü Emanet</p>
+            <h3 id="warnTitle">Mühür Henüz Kapalı</h3>
+            <p id="warnText" class="lw-text"></p>
+            <p class="lw-key" id="warnKey" hidden>✓ Anahtar doğrulandı — içerik çözülmedi, vakti gelene dek mühürlü kalacak</p>
+            <div class="lw-date"><span>Açılış</span><strong id="warnDate">—</strong></div>
+            <div id="warnCountdown"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p class="foot-brand"><strong>Yarına<em>Not</em></strong> · Bugünden yarının kendine mühürlü bir emanet</p>
+    <p>YarınaNot şifreleme, anahtar üretimi ve açma işlemlerini tamamen tarayıcınızda yapar. Siz isteğe bağlı e-posta gönderimini başlatmadıkça hiçbir veri sunucuya gönderilmez.</p>
+    <p class="foot-copy">© <span id="footYear"></span> YarınaNot</p>
+  </footer>
+
+  <!-- ============ MÜHÜRLEME TÖRENİ ============ -->
+  <div class="overlay" id="ceremony" hidden role="dialog" aria-modal="true" aria-labelledby="ceremonyStatus">
+    <div class="overlay-inner">
+      <div class="stage" id="ceremonyStage"></div>
+      <p class="status-line" id="ceremonyStatus" aria-live="polite"></p>
+
+      <div class="panel glass seal-result" id="sealResult" hidden>
+        <p class="eyebrow">Tören tamamlandı</p>
+        <h2>Kapsülünüz mühürlendi</h2>
+        <p class="result-meta"><strong id="resultTitle"></strong><br><span id="resultUnlock"></span></p>
+
+        <div class="key-label">Kurtarma Anahtarı</div>
+        <div class="key-box">
+          <code class="key-text" id="keyText"></code>
+          <button type="button" class="btn btn-small" id="copyKey">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+            <span>Kopyala</span>
+          </button>
+        </div>
+        <p class="key-warn">Bu anahtar yalnızca şu an gösterilir ve hiçbir yerde saklanmaz. Kaybederseniz kapsül sonsuza dek kilitli kalır.</p>
+
+        <div class="result-actions">
+          <button type="button" class="btn btn-primary btn-wide" id="dlCapsule">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            Şifreli .capsule Dosyasını İndir
+          </button>
+          <button type="button" class="btn" id="dlKeyTxt">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>
+            Anahtarı .txt Olarak İndir
+          </button>
+          <button type="button" class="btn" id="dlCert">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><circle cx="12" cy="17" r="3"/><path d="M10.5 19.5L10 22l2-1 2 1-.5-2.5"/></svg>
+            Anahtar Kartını İndir
+          </button>
+        </div>
+        <p class="result-storage" id="resultStorage"></p>
+
+        <!-- ============ E-POSTA İLE GÖNDERİM ============ -->
+        <section class="mail-send" id="mailSend" hidden aria-labelledby="mailSendHeading">
+          <div class="mail-send-head">
+            <svg class="mail-env-ico" viewBox="0 0 48 36" aria-hidden="true">
+              <rect x="2" y="3" width="44" height="30" rx="4" class="me-body"/>
+              <path d="M3 5l21 16L45 5" class="me-flap"/>
+              <circle cx="24" cy="21" r="6.5" class="me-seal"/>
+            </svg>
+            <div>
+              <h3 id="mailSendHeading">E-posta ile Gönder</h3>
+              <p class="mail-send-to">Alıcı: <strong id="mailSendTo"></strong></p>
+            </div>
+          </div>
+
+          <dl class="mail-summary">
+            <div><dt>Konu</dt><dd id="mailSubject"></dd></div>
+            <div><dt>Açılış</dt><dd id="mailUnlock"></dd></div>
+            <div><dt>Zarfı Aç bağlantısı</dt><dd><a id="mailOpenUrl" class="mail-open-url" href="#" target="_blank" rel="noopener noreferrer"></a><span class="mail-url-warn" id="mailUrlWarn" hidden>⚠ Yerel adres — alıcıda açılmaz. Mühürleme panelinden canlı adresinizi girin.</span></dd></div>
+            <div><dt>Kurtarma anahtarı</dt><dd><code id="mailKey"></code><span class="same-key" title="Ekranda gösterilen ve anahtar kartına yazılan anahtarla birebir aynı">✓ Ekrandaki anahtarla aynı</span></dd></div>
+          </dl>
+
+          <button type="button" class="btn btn-primary btn-mail-send" id="mailSendBtn" aria-live="polite">
+            <span id="mailSendLabel">✉️ E-Postayı Hemen Gönder</span>
+          </button>
+
+          <div class="mail-notice" id="mailNotice" hidden role="alert">
+            <div class="mn-icon" aria-hidden="true">!</div>
+            <div class="mn-body">
+              <strong>E-posta şu an gönderilemedi</strong>
+              <p>İnternet bağlantısı ya da e-posta sunucusu kaynaklı bir sorun oluştu. Yukarıdaki butonla tekrar deneyebilir veya aşağıdaki yollardan biriyle gönderebilirsiniz:</p>
+              <div class="mn-actions">
+                <button type="button" class="btn btn-small" id="noticeMailto">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                  <span>E-Posta Uygulaması ile Gönder</span>
+                </button>
+                <button type="button" class="btn btn-small" id="noticeCopy">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+                  <span>Metni Kopyala</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <details class="mail-preview">
+            <summary>E-posta metnini önizle</summary>
+            <pre id="mailPreview"></pre>
+          </details>
+
+          <p class="mail-attach-note">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12l-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 8"/></svg>
+            <span><strong>Önemli:</strong> Kapsülü başka bir tarayıcıda veya cihazda açabilmek için indirdiğiniz <code id="mailFileName"></code> dosyasını bu e-postaya <strong>ek olarak</strong> eklemeyi unutmayın. Tarayıcı güvenliği nedeniyle dosya otomatik eklenemez.</span>
+          </p>
+          <p class="mail-sec-note">E-posta ile gönderilen anahtar, e-posta sağlayıcınızın sunucularından geçer. Anahtarı ve kapsül dosyasını aynı postada saklamak, kapsülün gizliliğini posta kutusunun güvenliğine bağlar.</p>
+        </section>
+
+        <label class="ack">
+          <input type="checkbox" id="ackKey">
+          <span>Kurtarma anahtarımı güvenli bir yere kaydettim.</span>
+        </label>
+        <button type="button" class="btn btn-wide btn-done" id="doneBtn" disabled>Töreni Tamamla ve Kasaya Git</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ AÇILIŞ ============ -->
+  <div class="overlay" id="opening" hidden role="dialog" aria-modal="true" aria-label="Kapsül açılışı">
+    <div class="overlay-inner">
+      <div class="opening-scene" id="openingScene">
+        <div class="stage" id="openingStage"></div>
+        <p class="status-line" id="openingStatus" aria-live="polite"></p>
+      </div>
+
+      <div class="reading" id="reading" hidden>
+        <div class="paper-stack">
+          <article class="paper paper-read">
+            <div class="paper-head">
+              <h2 class="paper-title read-title" id="readTitle"></h2>
+              <time class="paper-date" id="readDate"></time>
+            </div>
+            <p class="read-meta" id="readMeta"></p>
+            <div class="paper-body read-body" id="readBody"></div>
+          </article>
+        </div>
+        <div class="read-media" id="readMedia">
+          <div class="polaroids read-photos" id="readPhotos"></div>
+          <div id="readTape"></div>
+        </div>
+        <div class="reading-actions">
+          <button type="button" class="btn" id="closeReading">Kapat</button>
+          <button type="button" class="btn btn-primary" id="readNew">Yeni Bir Kapsül Mühürle</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
